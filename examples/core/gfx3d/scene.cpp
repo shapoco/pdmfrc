@@ -46,9 +46,10 @@ const g3::colorf AMBIENT_COL = {0.4f, 0.36f, 0.44f, 1.0f};
 // 環境マッピング用テクスチャ (128x128, バイトスワップ済み RGB565)
 //   行   0.. 63: 空 (天頂 → 地平線)
 //   行  64..127: 水面 (地平線 → 真下、空を上下反転して暗くしたもの)
-//   横 128 px で方位 90° (360° で 4 回繰り返す)
-// ShapoGFX の環境マップは視点座標系の法線 n から (u, v) = ((nx + 1) / 2, (1 - ny) / 2)
-// を引くので、上向きの面に天頂、横向きの面に地平線、下向きの面に水面が写る。
+//   背景では横 128 px で方位 90° (360° で 4 回繰り返す)
+// ShapoGFX (1.32 以降) の環境マップは正距円筒図法 (上端が天頂、中央の行が地平線、下端が真下) なので、
+// 同じテクスチャがそのまま使える。ただしキューブへの写り込みでは横 128 px が方位 360° になり、
+// 仰角の目盛りも背景 (下の sky_row_f()) とは異なる。
 
 constexpr int TEX_W = 128, TEX_H = 128, SKY_ROWS = TEX_H / 2;
 constexpr float TEX_U_PER_RAD = TEX_W / (PI / 2);
@@ -261,6 +262,7 @@ void build_scene(float t, float yaw, bool mirror) {
     g3d.rotate(yaw, 0, 1, 0);
 
     if (mirror) g3d.scale(1, -1, 1);  // 水面 (y = 0) で鏡映
+    g3d.setEnvironmentMapAxes();      // 写り込みの向きは世界に固定する (鏡映した像では上下も反転)
     g3d.translate(0, CUBE_H + 0.08f * sinf(t * 1.3f), 0);
     g3d.rotate(t * 0.7f, 0.3f, 1.0f, 0.2f);
     g3d.rotate(0.6f + 0.25f * sinf(t * 0.45f), 1.0f, 0.0f, 0.4f);
